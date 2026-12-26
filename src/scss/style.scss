@@ -1,9 +1,17 @@
+@use 'sass:color';
 @import 'variables';
 @import 'reset';
 @import 'base';
 @import 'memo';
 @import 'wakuwaku';
 @import 'app';
+$yheat-0: $color-surface-3;
+$yheat-1: color.mix($color-primary, $color-surface-3, 35%);
+$yheat-2: color.mix($color-primary, $color-surface-3, 65%);
+$yheat-3: $color-primary;
+$yheat-4: $color-primary-ink;
+$yheat-ink: $color-primary-ink;
+@import 'heatmap';
 @import 'souieba';
 
 :root {
