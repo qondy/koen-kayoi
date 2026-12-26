@@ -23,6 +23,7 @@ import { DayDraw, Find, Park, Visit } from './types';
 import { initClickTracking, track } from './analytics';
 import { initTextareas, autoGrow, renderMemoView } from './memo-ui';
 import { RARITY, rarityLabelText, rarityOddsText, renderRankCard, announceRankUp, celebrate, showPopup } from './wakuwaku';
+import { HeatLevel, YEAR_WEEKS, buildWeeks, heatDayLabel, heatTodayKey, renderYearHeatmap, summarizeWeeks } from './year-heatmap';
 
 initClickTracking();
 
@@ -764,6 +765,24 @@ function renderZukan(): void {
 // ============================================================
 // きろく（カレンダー）
 // ============================================================
+/** この1年のヒートマップ（来園した回数が多い日ほど濃い） */
+function renderYearMap(): void {
+  const perDay = new Map<string, number>();
+  state.visits.forEach((v) => perDay.set(v.date, (perDay.get(v.date) ?? 0) + 1));
+  const today = heatTodayKey();
+  const year = summarizeWeeks(buildWeeks(today, YEAR_WEEKS, true), (key) => perDay.has(key));
+  renderYearHeatmap($('year-heatmap'), {
+    today,
+    mondayFirst: true,
+    levelOf: (key) => Math.min(4, perDay.get(key) ?? 0) as HeatLevel,
+    labelOf: (key) => {
+      const n = perDay.get(key) ?? 0;
+      return n > 0 ? `${heatDayLabel(key)} ${n}回来園` : `${heatDayLabel(key)} 記録なし`;
+    },
+    summary: year.days > 0 ? `この1年で公園に行った日 ${year.days}日・いちばん長い連続 ${year.best}日` : 'まだ来園の記録がありません',
+  });
+}
+
 function renderLog(): void {
   const y = state.calYear;
   const m0 = state.calMonth0;
@@ -795,6 +814,7 @@ function renderLog(): void {
     cells.push(cell);
   }
   cal.replaceChildren(...cells);
+  renderYearMap();
 
   const counts = countByPark(monthVisits);
   $('month-parks').replaceChildren(...state.parks.filter((p) => counts.get(p.id)).map((p) =>
