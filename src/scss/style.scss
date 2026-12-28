@@ -13,10 +13,12 @@ $yheat-4: $color-primary-ink;
 $yheat-ink: $color-primary-ink;
 @import 'heatmap';
 @import 'souieba';
+@import 'webpush';
 
 :root {
   --memo-accent: #{$color-primary-ink};
   --waku-accent: #{$color-primary-ink};
+  --webpush-accent: #{$color-primary-ink};
 }
 
 /* iOS Safari: inputへのフォーカス時の自動拡大を防ぐ(16px未満だと発生) */
@@ -29,4 +31,8 @@ $yheat-ink: $color-primary-ink;
 // 「そういえば、これ」カード
 :root {
   --souieba-accent: #1e8449;
+}
+
+.push-box {
+  margin-top: 24px;
 }
