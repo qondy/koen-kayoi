@@ -21,6 +21,8 @@ import {
 import { compressPhoto } from './photo';
 import { DayDraw, Find, Park, Visit } from './types';
 import { initClickTracking, track } from './analytics';
+import { db } from './firebase';
+import { mountPushPanel, forgetPushOnLogout } from './webpush';
 import { initTextareas, autoGrow, renderMemoView } from './memo-ui';
 import { RARITY, rarityLabelText, rarityOddsText, renderRankCard, announceRankUp, celebrate, showPopup } from './wakuwaku';
 import { HeatLevel, YEAR_WEEKS, buildWeeks, heatDayLabel, heatTodayKey, renderYearHeatmap, summarizeWeeks } from './year-heatmap';
@@ -1276,18 +1278,29 @@ btnGoogleLogin.addEventListener('click', async () => {
   }
 });
 
+let loggingOut = false;
 btnLogout.addEventListener('click', async () => {
+  if (loggingOut) return;
+  loggingOut = true;
   try {
+    // この端末に前の人の通知が届き続けないよう、ログアウトの前に通知の登録を外す
+    if (state.uid) await forgetPushOnLogout(db, state.uid);
     await logout();
   } catch (err) {
     console.error(err);
     showToast('ログアウトに失敗しました');
+  } finally {
+    loggingOut = false;
   }
 });
+
+let unmountPush: (() => void) | null = null;
 
 function stopSubscriptions(): void {
   state.unsubscribers.forEach((u) => u());
   state.unsubscribers = [];
+  unmountPush?.();
+  unmountPush = null;
 }
 
 onAuthChange((user: User | null) => {
@@ -1324,6 +1337,13 @@ onAuthChange((user: User | null) => {
     subscribeFinds(user.uid, (items) => { state.finds = items; loadedOne('finds'); renderAll(); }, onError),
     subscribeDays(user.uid, (items) => { state.days = items; loadedOne('days'); renderAll(); }, onError),
   );
+  unmountPush = mountPushPanel({
+    box: $('push-box'),
+    db,
+    user,
+    description: '毎晩21時ごろ、今日の来園がまだ記録されていないときにお知らせします。',
+    onTrack: (name) => track(name),
+  });
 });
 
 // 日付が変わったらお題や今日の表示を更新する
